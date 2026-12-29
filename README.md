@@ -111,7 +111,7 @@ Laravelは認証、API、DB、キュー、スケジュール処理を担当し�
 開発環境ではLaravel Sailを利用します。
 
 ```bash
-cd CuraStack
+cd curastack
 composer install
 cp .env.example .env
 ./vendor/bin/sail up -d

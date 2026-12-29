@@ -1,3 +1,5 @@
+name: curastack
+
 services:
     laravel.test:
         build:

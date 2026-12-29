@@ -29,37 +29,37 @@ Homestead.json
 .phpactor.json
 auth.json
 
-# techread / Laravel
-techread/.phpunit.cache
-techread/node_modules/
-techread/public/build/
-techread/public/fonts-manifest.dev.json
-techread/public/hot
-techread/public/storage
-techread/storage/*.key
-techread/storage/pail
-techread/vendor/
-techread/.env
-techread/.env.backup
-techread/.env.production
-techread/.phpactor.json
-techread/.phpunit.result.cache
-techread/Homestead.json
-techread/Homestead.yaml
-techread/npm-debug.log
-techread/yarn-error.log
-techread/auth.json
+# curastack / Laravel
+curastack/.phpunit.cache
+curastack/node_modules/
+curastack/public/build/
+curastack/public/fonts-manifest.dev.json
+curastack/public/hot
+curastack/public/storage
+curastack/storage/*.key
+curastack/storage/pail
+curastack/vendor/
+curastack/.env
+curastack/.env.*
+!curastack/.env.example
+curastack/.phpactor.json
+curastack/.phpunit.result.cache
+curastack/Homestead.json
+curastack/Homestead.yaml
+curastack/npm-debug.log
+curastack/yarn-error.log
+curastack/auth.json
 
 # IDE
-techread/.fleet/
-techread/.idea/
-techread/.nova/
-techread/.vscode/
-techread/.zed/
+curastack/.fleet/
+curastack/.idea/
+curastack/.nova/
+curastack/.vscode/
+curastack/.zed/
 
 # document
 *.md
 !README.md
 
 # doc
-/doc/**/*.html
+/doc/

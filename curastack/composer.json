@@ -1,6 +1,6 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "techread/techread",
+    "name": "curastack/curastack",
     "type": "project",
     "description": "A Laravel and React application for collecting and managing technical articles.",
     "keywords": [
