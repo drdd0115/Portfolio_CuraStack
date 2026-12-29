@@ -1,25 +1,52 @@
 @import 'tailwindcss';
 
 @source '../views';
+@source '../js';
 
 @theme {
-    --font-sans: 'Noto Sans JP', 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-action-primary: #14213d;
+    --color-action-primary-hover: #253455;
+    --color-action-primary-pressed: #0c162b;
+    --color-accent: #5b63f6;
+    --color-accent-subtle: #eef0ff;
+    --color-text-primary: #14213d;
+    --color-text-secondary: #27324a;
+    --color-text-muted: #6f788b;
+    --color-bg-canvas: #f5f6f8;
+    --color-bg-surface: #ffffff;
+    --color-bg-subtle: #f7f8fa;
+    --color-border-default: #e4e7ec;
+    --color-border-strong: #d1d5de;
+    --color-border-focus: #959cff;
+    --color-success: #23866b;
+    --color-success-subtle: #eaf7f2;
+    --color-warning: #a86512;
+    --color-warning-subtle: #fff5df;
+    --color-danger: #b64f58;
+    --color-danger-subtle: #fff0f1;
+    --color-disabled-bg: #e2e4ea;
+    --color-disabled-text: #9299a5;
+    --color-disabled-border: #d5d9e1;
+    --shadow-floating: 0 12px 30px rgba(31, 43, 69, 0.12);
 
-    --color-zinc-50: #fafafa;
-    --color-zinc-100: #f5f5f5;
-    --color-zinc-200: #e5e5e5;
-    --color-zinc-300: #d4d4d4;
-    --color-zinc-400: #a3a3a3;
-    --color-zinc-500: #737373;
-    --color-zinc-600: #525252;
-    --color-zinc-700: #404040;
-    --color-zinc-800: #262626;
-    --color-zinc-900: #171717;
-    --color-zinc-950: #0a0a0a;
+    /* 既存画面との互換性を維持する旧トークン */
+    --color-brand-primary: #14213d;
+    --color-brand-primary-hover: #253455;
+    --color-brand-primary-pressed: #0c162b;
+    --color-brand-accent: #5b63f6;
+    --color-brand-canvas: #f5f6f8;
+    --font-sans: 'Noto Sans JP', 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
 
-    --color-accent: #505081;
-    --color-accent-content: #505081;
-    --color-accent-foreground: #ffffff;
+@layer base {
+    :focus-visible {
+        outline: 1px solid #959cff;
+        box-shadow: 0 0 0 3px rgba(91, 99, 246, .14);
+    }
+}
+
+:root {
+    --mobile-bottom-navigation-height: 4rem;
 }
 
 @layer base {
@@ -34,26 +61,25 @@
 
 /* MVPでは入力欄以外の不要なフォーカスリングを抑え、画面の見た目を安定させる */
 button:focus,
-a:focus
-{
+a:focus {
     @apply !outline-none !ring-0;
 }
 
 button:focus-visible,
 a:focus-visible {
-    @apply !outline-none !ring-2 !ring-[#505081] !ring-offset-2;
+    @apply !outline-none !ring-2 !ring-accent !ring-offset-2;
 }
 
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-    @apply !border-[#505081] !outline-none !ring-2 !ring-[#505081] !ring-offset-0;
+    @apply !border-accent !outline-none !ring-2 !ring-accent !ring-offset-0;
 }
 
 input:focus,
 textarea:focus,
 select:focus {
-    @apply outline-none ring-0 border-[#505081];
+    @apply border-accent outline-none ring-0;
 }
 
 /* ブラウザの自動入力で背景色・文字色が崩れないよう、通常入力に近い表示へ揃える */

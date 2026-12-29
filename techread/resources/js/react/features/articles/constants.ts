@@ -18,4 +18,7 @@ export const articleStatusOptions: Array<{
     { value: "accepted", label: "採用" },
     { value: "pending", label: "保留" },
     { value: "rejected", label: "却下" },
-];
+    ];
+
+// 判断メモに入力できる最大文字数
+export const ARTICLE_MEMO_MAX_LENGTH = 300;

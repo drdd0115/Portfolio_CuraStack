@@ -1,47 +1,70 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
+import BrandLogo from "./BrandLogo";
+import BottomNavigation from "./BottomNavigation";
 import Sidebar from "./Sidebar";
-import { Menu } from "lucide-react";
 
 type AppLayoutProps = {
     children: ReactNode;
-}
+};
 
 /**
  * 認証後のReact画面で共通利用するレイアウト。
  *
- * デスクトップでは固定サイドバー、モバイルではヘッダーから開くメニューに切り替える。
+ * DesktopではSidebar、MobileではHeaderとBottom Navigationを表示する。
  */
 export default function AppLayout({ children }: AppLayoutProps) {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+    useEffect(() => {
+        if (!isMobileMenuOpen) {
+            return;
+        }
+
+        const previousOverflow = document.body.style.overflow;
+
+        const handleKeyDown = (event: KeyboardEvent): void => {
+            if (event.key === "Escape") {
+                setIsMobileMenuOpen(false);
+            }
+        };
+
+        document.body.style.overflow = "hidden";
+        document.addEventListener("keydown", handleKeyDown);
+
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            document.removeEventListener("keydown", handleKeyDown);
+        };
+    }, [isMobileMenuOpen]);
+
     return (
-        <>
-            <div className="flex h-screen bg-[#F5F5F7] text-[#1D1D1F]">
-                <Sidebar
-                    isMobileMenuOpen={isMobileMenuOpen}
-                    onCloseMobileMenu={() => setIsMobileMenuOpen(false)}
-                />
+        <div className="flex h-dvh overflow-hidden bg-bg-canvas text-text-primary">
+            <Sidebar
+                isMobileMenuOpen={isMobileMenuOpen}
+                onCloseMobileMenu={() => setIsMobileMenuOpen(false)}
+            />
 
-                <div className="flex min-w-0 flex-1 flex-col">
-                    <header className="flex h-14 items-center justify-between border-b border-[#E5E5E7] bg-white px-4 md:hidden">
-                        <div>
-                            <h1 className="text-base font-semibold text-[#1D1D1F]">TechRead</h1>
-                        </div>
+            <div className="flex min-w-0 flex-1 flex-col">
+                <header className="flex h-14 shrink-0 items-center border-b border-border-default bg-bg-surface px-4 md:hidden">
+                    <Link
+                        to="/articles"
+                        aria-label="CuraStackの記事一覧へ"
+                        className="rounded-sm text-text-primary"
+                    >
+                        <BrandLogo className="text-xl" />
+                    </Link>
+                </header>
 
-                        <button
-                            type="button"
-                            onClick={() => setIsMobileMenuOpen(true)}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#6E6E73] hover:bg-[#F5F5F7]"
-                            aria-label="メニューを開く">
-                            <Menu className="h-5 w-5" />
-                        </button>
-                    </header>
-
-                    <main className="min-h-0 flex-1 overflow-y-auto">
-                        {children}
-                    </main>
-                </div>
+                <main className="min-h-0 flex-1 overflow-y-auto pb-[calc(var(--mobile-bottom-navigation-height)+1rem+env(safe-area-inset-bottom))] md:pb-0">
+                    {children}
+                </main>
             </div>
-        </>
-    )
+
+            <BottomNavigation
+                isMoreOpen={isMobileMenuOpen}
+                onOpenMore={() => setIsMobileMenuOpen(true)}
+            />
+        </div>
+    );
 }

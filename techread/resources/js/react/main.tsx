@@ -10,12 +10,15 @@ const queryClient = new QueryClient();
 const element = document.getElementById('app');
 
 if (element) {
+    // Laravelのセッション状態をReact Routerへ渡す
+    const isAuthenticated = element.dataset.authenticated === "true";
+
     // LaravelのBladeに用意した#appへReactアプリをマウントする
     createRoot(element).render(
         <React.StrictMode>
             <BrowserRouter>
                 <QueryClientProvider client={queryClient}>
-                    <App />
+                    <App isAuthenticated={isAuthenticated} />
                 </QueryClientProvider>
             </BrowserRouter>
         </React.StrictMode>

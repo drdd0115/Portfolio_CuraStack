@@ -9,11 +9,20 @@ import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import ConfirmPasswordPage from "./pages/auth/ConfirmPasswordPage";
 import ProfileSettingsPage from "./pages/settings/ProfileSettingsPage";
 import SecuritySettingsPage from "./pages/settings/SecuritySettingsPage";
+import LandingPage from "./pages/LandingPage";
+import BookmarkDemoPage from "./pages/demo/BookmarkDemoPage";
+import DecisionHistoryDemoPage from "./pages/demo/DecisionHistoryDemoPage";
+import AccountSettingsPage from "./pages/settings/AccountSettingsPage";
+import InterestSettingsPage from "./pages/settings/InterestSettingsPage";
+
+type AppProps = {
+    isAuthenticated: boolean;
+};
 
 /**
  * React側の画面ルーティングを定義する。
  */
-export default function App() {
+export default function App({ isAuthenticated }: AppProps) {
     return (
         <>
             <Routes>
@@ -23,8 +32,13 @@ export default function App() {
                 <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
                 <Route path="/user/confirm-password" element={<ConfirmPasswordPage />} />
 
-                {/* ルートアクセス時は主要画面である記事一覧へ誘導する */}
-                <Route path="/" element={<Navigate to="/articles" replace />} />
+                <Route path="/"
+                    element={
+                        isAuthenticated
+                            ? <Navigate to="/articles" replace />
+                            : <LandingPage />
+                    }
+                />
 
                 <Route path="/articles"
                     element={
@@ -38,7 +52,22 @@ export default function App() {
                             <ArticleDetailPage />
                         </AppLayout>
                     } />
-
+                <Route
+                    path="/bookmarks"
+                    element={
+                        <AppLayout>
+                            <BookmarkDemoPage />
+                        </AppLayout>
+                    }
+                />
+                <Route
+                    path="/history"
+                    element={
+                        <AppLayout>
+                            <DecisionHistoryDemoPage />
+                        </AppLayout>
+                    }
+                />
                 <Route path="/settings" element={<Navigate to="/settings/profile" replace />} />
                 <Route path="/settings/profile"
                     element={
@@ -51,6 +80,20 @@ export default function App() {
                     element={
                         <AppLayout>
                             <SecuritySettingsPage />
+                        </AppLayout>
+                    }
+                />
+                <Route path="/settings/interests"
+                    element={
+                        <AppLayout>
+                            <InterestSettingsPage />
+                        </AppLayout>
+                    }
+                />
+                <Route path="/settings/account"
+                    element={
+                        <AppLayout>
+                            <AccountSettingsPage />
                         </AppLayout>
                     }
                 />

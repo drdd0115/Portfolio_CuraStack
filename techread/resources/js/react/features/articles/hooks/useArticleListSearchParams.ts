@@ -89,6 +89,33 @@ export function useArticleListSearchParams() {
         });
     }
 
+    function clearKeyword() {
+        setKeywordInput("");
+        setSearchParams((params) => {
+            const next = new URLSearchParams(params);
+            next.delete("keyword");
+            next.set("page", "1");
+            return next;
+        });
+    }
+
+    function clearFilters() {
+        setCategoryIdInput("");
+        setStatusInput("");
+        setPublishedFromInput("");
+        setPublishedToInput("");
+
+        setSearchParams((params) => {
+            const next = new URLSearchParams(params);
+            next.delete("category_id");
+            next.delete("status");
+            next.delete("published_from");
+            next.delete("published_to");
+            next.set("page", "1");
+            return next;
+        });
+    }
+
     function applyCategory(categoryId: string) {
         setCategoryIdInput(categoryId);
 
@@ -176,6 +203,8 @@ export function useArticleListSearchParams() {
             applyCategory,
             applyStatus,
             applyPublishedDateRange,
+            clearKeyword,
+            clearFilters,
         },
     };
 }

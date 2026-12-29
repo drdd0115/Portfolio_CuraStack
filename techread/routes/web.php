@@ -7,11 +7,17 @@ use App\Http\Controllers\Api\AuthenticatedUserDeletionController;
 use App\Http\Controllers\Api\CategoryController;
 use Illuminate\Support\Facades\Route;
 
+// Landingは未認証でも表示できるよう、認証Groupの外でReact共通Viewを返す
+Route::view('/', 'app')->name('home');
+
 Route::middleware(['auth'])->group(function () {
-    // React側のルーティングで画面を切り替えるため、主要画面は同じBladeを返す
-    Route::view('/', 'app')->name('home');
+    // 認証後の主要画面はReact側のRoutingで切り替える
     Route::view('/articles', 'app')->name('articles.index');
     Route::view('/articles/{article}', 'app')->name('article.show');
+
+    // 後続工程で本実装する画面も、認証付きPreview Routeとして表示する
+    Route::view('/bookmarks', 'app')->name('bookmarks.index');
+    Route::view('/history', 'app')->name('history.index');
 });
 
 Route::middleware(['auth'])->prefix('api')->group(function () {

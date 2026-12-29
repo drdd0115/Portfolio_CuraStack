@@ -1,6 +1,6 @@
-# TechRead
+# CuraStack
 
-TechReadは、複数の技術系メディアから記事を収集し、自分の判断やメモと一緒に管理する個人向けWebアプリです。
+CuraStackは、複数の技術系メディアから記事を収集し、自分の判断やメモと一緒に管理する個人向けWebアプリです。
 
 Qiita・ZennのRSS / Atom feedから取得した記事をまとめて確認し、記事ごとに「未判断 / 採用 / 保留 / 却下」のステータスを記録できます。記事を読んで終わりにせず、学習や開発で再利用できる情報として残すことを目的としています。
 
@@ -111,7 +111,7 @@ Laravelは認証、API、DB、キュー、スケジュール処理を担当し�
 開発環境ではLaravel Sailを利用します。
 
 ```bash
-cd techread
+cd CuraStack
 composer install
 cp .env.example .env
 ./vendor/bin/sail up -d

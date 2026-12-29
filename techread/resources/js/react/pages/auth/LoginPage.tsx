@@ -4,11 +4,11 @@ import AuthLayout from "../../components/AuthLayout";
 import { useLoginMutation } from "../../features/auth/hooks/useLoginMutation";
 import { resolveAuthError } from "../../features/auth/resolveAuthError";
 import { useAuthFormFeedback } from "../../features/auth/hooks/useAuthFormFeedback";
+import AuthSubmitButton from "../../features/auth/components/AuthSubmitButton";
+import PasswordField from "../../features/auth/components/PasswordField";
 
 const LOGIN_ERROR_IDS = {
     email: "login-email-error",
-    password: "login-password-error",
-    credentials: "login-credentials-error",
 } as const;
 
 /**
@@ -61,12 +61,8 @@ export default function LoginPage() {
     const credentialsError = getFieldError("credentials");
     const displayedPasswordError = passwordError ?? credentialsError;
 
-    const passwordErrorId = passwordError
-        ? LOGIN_ERROR_IDS.password : credentialsError
-        ? LOGIN_ERROR_IDS.credentials : undefined;
-
     return (
-        <AuthLayout title="ログイン">
+        <AuthLayout title="CuraStackにログイン" description="保存した判断やメモへ、いつでも戻れます。">
             <form onSubmit={handleSubmit} className="space-y-6">
                 {generalError && (
                     <p
@@ -76,13 +72,21 @@ export default function LoginPage() {
                     </p>
                 )}
 
-                <label className="block">
-                    <span className="mb-2 block text-base font-medium text-[#1D1D1F]">メールアドレス</span>
+                <div className="block">
+                    <label
+                        htmlFor="login-email"
+                        className="mb-2 block text-sm font-medium text-brand-primary"
+                    >
+                        メールアドレス
+                    </label>
+
                     <input
+                        id="login-email"
+                        name="email"
                         type="email"
                         value={email}
-                        onChange={(e) => {
-                            setEmail(e.target.value);
+                        onChange={(event) => {
+                            setEmail(event.target.value);
                             clearFieldError("email");
                             clearFieldError("credentials");
                             clearGeneralError();
@@ -90,11 +94,15 @@ export default function LoginPage() {
                         required
                         maxLength={150}
                         autoComplete="email"
+                        disabled={loginMutation.isPending}
                         aria-invalid={Boolean(emailError)}
-                        aria-describedby={emailError ? LOGIN_ERROR_IDS.email : undefined}
+                        aria-describedby={
+                            emailError ? LOGIN_ERROR_IDS.email : undefined
+                        }
                         placeholder="your@email.com"
-                        className="h-12 w-full rounded-lg border border-[#D2D2D7] bg-white px-4 text-base text-[#1D1D1F] focus:border-[#505081] focus:outline-none"
+                        className="h-12 w-full rounded-lg border border-slate-300 bg-white px-4 text-base text-slate-900 transition-colors placeholder:text-slate-400 focus:border-brand-accent disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                     />
+
                     {emailError && (
                         <p
                             id={LOGIN_ERROR_IDS.email}
@@ -104,63 +112,55 @@ export default function LoginPage() {
                             {emailError}
                         </p>
                     )}
-                </label>
+                </div>
 
-                <label className="block">
-                    <span className="mb-2 block text-base font-medium text-[#1D1D1F]">
-                        パスワード
-                    </span>
+                <PasswordField
+                    id="login-password"
+                    name="password"
+                    label="パスワード"
+                    value={password}
+                    onChange={(value) => {
+                        setPassword(value);
+                        clearFieldError("password");
+                        clearFieldError("credentials");
+                        clearGeneralError();
+                    }}
+                    autoComplete="current-password"
+                    error={displayedPasswordError}
+                    disabled={loginMutation.isPending}
+                />
 
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => {
-                            setPassword(e.target.value);
-                            clearFieldError("password");
-                            clearFieldError("credentials");
-                            clearGeneralError();
-                        }}
-                        required
-                        maxLength={20}
-                        autoComplete="current-password"
-                        placeholder="••••••••"
-                        aria-invalid={Boolean(displayedPasswordError)}
-                        aria-describedby={passwordErrorId}
-                        className="h-12 w-full rounded-lg border border-[#D2D2D7] bg-white px-4 text-base text-[#1D1D1F] focus:border-[#505081] focus:outline-none"
-                    />
-
-                    {displayedPasswordError && (
-                        <p id={passwordErrorId} role="alert" className="mt-2 text-sm text-rose-700">
-                            {displayedPasswordError}
-                        </p>
-                    )}
-                </label>
-
-                <label className="flex items-center gap-3 text-sm text-[#6E6E73]">
+                <label className="flex items-center gap-3 text-sm text-slate-600">
                     <input
                         type="checkbox"
                         checked={remember}
-                        onChange={(e) => setRemember(e.target.checked)}
-                        className="h-4 w-4 rounded border-[#D2D2D7] text-[#505081]"
+                        onChange={(event) => setRemember(event.target.checked)}
+                        disabled={loginMutation.isPending}
+                        className="h-4 w-4 rounded border-slate-300 text-brand-accent disabled:cursor-not-allowed disabled:opacity-60"
                     />
                     ログイン状態を保持する
                 </label>
 
-                <button
-                    type="submit"
-                    disabled={loginMutation.isPending}
-                    className="h-12 w-full rounded-lg bg-[#505081] px-5 text-base font-medium text-white transition-colors hover:bg-[#272757] disabled:cursor-not-allowed disabled:opacity-60">
-                    {loginMutation.isPending ? "ログイン中..." : "ログイン"}
-                </button>
+                <AuthSubmitButton
+                    isPending={loginMutation.isPending}
+                    label="ログイン"
+                    pendingLabel="ログイン中..."
+                />
 
                 <div className="space-y-4 pt-1 text-center text-sm leading-6">
-                    <Link to="/forgot-password" className="inline-block text-[#505081] hover:underline">
+                    <Link
+                        to="/forgot-password"
+                        className="inline-block text-brand-accent hover:underline"
+                    >
                         パスワードを忘れた場合
                     </Link>
 
-                    <p className="text-[#6E6E73]">
+                    <p className="text-slate-600">
                         アカウントをお持ちでない方は
-                        <Link to="/register" className="ml-1 text-[#505081] hover:underline">
+                        <Link
+                            to="/register"
+                            className="ml-1 text-brand-accent hover:underline"
+                        >
                             新規登録
                         </Link>
                     </p>

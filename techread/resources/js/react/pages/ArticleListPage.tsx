@@ -1,4 +1,5 @@
-import { Filter, RefreshCw, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Filter, RefreshCw, Search } from "lucide-react";
+import ArticleListSkeleton from "../features/articles/components/ArticleListSkeleton";
 import ArticleCard from "../features/articles/components/ArticleCard";
 import { useArticleListSearchParams } from "../features/articles/hooks/useArticleListSearchParams";
 import { useArticlesQuery } from "../features/articles/hooks/useArticlesQuery";
@@ -13,6 +14,9 @@ import { useActiveArticleFetchRunQuery } from "../features/articles/hooks/useAct
 import type { ArticleFetchStatus } from "../services/articleFetchApi";
 import ArticleStatusFilter from "../features/articles/components/ArticleStatusFilter";
 import ArticlePublishedDateFilter from "../features/articles/components/ArticlePublishedDateFilter";
+import PageErrorState from "../components/states/PageErrorState";
+import EmptyState from "../components/states/EmptyState";
+import AppTopToolbar from "../components/AppTopToolbar";
 
 type ArticleFetchButtonState = {
     label: string;
@@ -63,7 +67,7 @@ function getArticleFetchButtonState(isRestoring: boolean, isStarting: boolean, s
  */
 export default function ArticleListPage() {
     const { queryParams, form, actions } = useArticleListSearchParams();
-    const { data, isLoading, error } = useArticlesQuery(queryParams);
+    const { data, isLoading, isFetching, error, refetch } = useArticlesQuery(queryParams);
     const {
         data: categories,
         isLoading: isCategoriesLoading,
@@ -80,6 +84,7 @@ export default function ArticleListPage() {
     const activeFetchRunQuery = useActiveArticleFetchRunQuery();
     const [activeFetchRunId, setActiveFetchRunId] = useState<string | null>(null);
     const [refreshErrorMessage, setRefreshErrorMessage] = useState<string | null>(null);
+    const [isFilterOpen, setIsFilterOpen] = useState(false);
 
     const fetchRunQuery = useArticleFetchRunQuery(activeFetchRunId);
 
@@ -233,28 +238,124 @@ export default function ArticleListPage() {
         });
     };
 
-    const hasArticleFilters = Boolean(
-        queryParams.keyword ||
+    const hasKeyword = Boolean(queryParams.keyword);
+
+    const hasNonKeywordFilters = Boolean(
         queryParams.category_id ||
         queryParams.status ||
         queryParams.published_from ||
         queryParams.published_to
     );
 
+    const activeDetailFilterCount = [
+        queryParams.status,
+        queryParams.published_from || queryParams.published_to,
+    ].filter(Boolean).length;
+
+    let emptyTitle = "まだ記事がありません";
+    let emptyDescription =
+        "記事更新を実行すると、取得した技術記事がここに表示されます。";
+
+    if (hasNonKeywordFilters) {
+        emptyTitle = "絞り込み条件に一致する記事がありません";
+        emptyDescription =
+            "絞り込み条件を変更して、もう一度お試しください。";
+    } else if (hasKeyword) {
+        emptyTitle = "検索条件に一致する記事がありません";
+        emptyDescription =
+            "検索キーワードを変更して、もう一度お試しください。";
+    }
+
+    const emptyAction = hasNonKeywordFilters ? (
+        <button type="button" onClick={actions.clearFilters}
+            className="inline-flex min-h-11 items-center rounded-lg bg-brand-primary px-5 text-sm font-medium text-white hover:bg-brand-primary-hover">
+            絞り込みをクリア
+        </button>
+    ) : hasKeyword ? (
+        <button type="button" onClick={actions.clearKeyword}
+            className="inline-flex min-h-11 items-center rounded-lg bg-brand-primary px-5 text-sm font-medium text-white hover:bg-brand-primary-hover">
+            検索をクリア
+        </button>
+    ) : undefined;
+
+    const displayedArticleRange = data && data.meta.total > 0
+        ? `${data.meta.from}〜${data.meta.to} / ${data.meta.total}件`
+        : "0件";
+
+    const articleSearchForm = (
+        <form
+            onSubmit={(event) => {
+                event.preventDefault();
+                actions.applySearch();
+            }}
+            role="search"
+            className="mx-auto flex w-full max-w-[1200px] flex-col gap-3 sm:flex-row"
+        >
+            <label className="relative flex-1">
+                <span className="sr-only">記事をキーワードで検索</span>
+                <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-text-muted"
+                />
+                <input
+                    type="search"
+                    value={form.keywordInput}
+                    onChange={(event) => form.setKeywordInput(event.target.value)}
+                    maxLength={100}
+                    autoComplete="off"
+                    placeholder="記事を検索..."
+                    className="h-11 w-full appearance-none rounded-lg border border-border-default bg-bg-subtle pl-12 pr-4 text-sm text-text-primary placeholder:text-text-muted"
+                />
+            </label>
+
+            <button
+                type="submit"
+                className="h-11 rounded-lg bg-action-primary px-5 text-sm font-semibold text-white hover:bg-action-primary-hover active:bg-action-primary-pressed"
+            >
+                検索
+            </button>
+
+            {(form.keywordInput !== "" || queryParams.keyword) && (
+                <button
+                    type="button"
+                    onClick={actions.clearKeyword}
+                    className="h-11 rounded-lg border border-border-default bg-bg-surface px-4 text-sm font-semibold text-text-secondary hover:bg-bg-subtle"
+                >
+                    検索を解除
+                </button>
+            )}
+        </form>
+    );
 
     if (isLoading) {
         return (
-            <div className="px-4 py-5 md:px-8 md:py-8">
-                <p className="text-sm text-[#6E6E73]">読み込み中...</p>
+            <div className="min-h-full w-full bg-bg-surface">
+                <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-6 md:py-10">
+                    <header className="mb-8">
+                        <p className="text-sm font-medium text-brand-accent">WORKSPACE</p>
+                        <h1 className="mt-2 text-2xl font-semibold text-brand-primary md:text-3xl">
+                            記事一覧
+                        </h1>
+                        <p className="mt-2 text-sm leading-6 text-slate-600">
+                            集めた技術情報を確認し、次に活かす判断を残します。
+                        </p>
+                    </header>
+
+                    <ArticleListSkeleton />
+                </div>
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="px-4 py-5 md:px-8 md:py-8">
-                <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-                    記事の取得に失敗しました。
+            <div className="min-h-full w-full bg-bg-surface">
+                <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-6 md:py-10">
+                    <PageErrorState
+                        title="記事を表示できませんでした"
+                        description="通信状況を確認して、もう一度お試しください。"
+                        onRetry={() => { void refetch(); }}
+                    />
                 </div>
             </div>
         );
@@ -263,90 +364,178 @@ export default function ArticleListPage() {
     return (
         <>
             {toastMessage && (
-                <div className="pointer-events-none fixed inset-x-0 top-6 z-50 flex justify-center px-4">
-                    <div
-                        className={[
-                            "w-full max-w-md rounded-lg border border-emerald-200 bg-white px-5 py-3 text-sm text-emerald-700 shadow-lg transition-opacity duration-700",
-                            isToastVisible ? "opacity-100" : "opacity-0",
-                        ].join(" ")}
-                    >
-                        {toastMessage}
-                    </div>
+                <div
+                    role="status"
+                    className={[
+                        "w-full max-w-md rounded-lg border border-emerald-200 bg-white px-5 py-3 text-sm text-emerald-700 shadow-lg transition-opacity duration-700 motion-reduce:transition-none",
+                        isToastVisible ? "opacity-100" : "opacity-0",
+                    ].join(" ")}
+                >
+                    {toastMessage}
                 </div>
             )}
-            <div className="w-full">
+
+            <AppTopToolbar search={articleSearchForm} />
+
+            <div className="min-h-full w-full bg-bg-surface">
                 <div className="mx-auto max-w-[1200px] px-4 py-6 md:px-6 md:py-10">
-                    <div className="mb-8 space-y-4">
-                        <form onSubmit={(event) => { event.preventDefault();  actions.applySearch(); }} className="flex flex-col gap-4 md:flex-row">
-                            <div className="relative flex-1">
-                                <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#86868B]" />
-                                <input
-                                    type="search"
-                                    value={form.keywordInput}
-                                    onChange={(event) => form.setKeywordInput(event.target.value)}
-                                    maxLength={100}
-                                    placeholder="キーワードで検索..."
-                                    className="h-12 w-full appearance-none rounded-lg border border-[#E5E7EB] bg-white pl-11 pr-4 text-base text-[#1D1D1F] placeholder-[#86868B] focus:!border-[#505081] focus:!outline-none focus:!ring-0 focus:!shadow-none"
-                                />
-                            </div>
+                    <header className="mb-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                        <div>
+                            <p className="text-[11px] font-bold tracking-[0.18em] text-accent">
+                                LIBRARY / ALL
+                            </p>
+                            <h1 className="mt-3 text-[32px] font-bold leading-[43px] text-text-primary">
+                                すべての記事
+                            </h1>
+                            <p className="mt-2 text-sm leading-6 text-text-muted">
+                                見つけた記事を判断し、必要に応じてブックマークします。
+                            </p>
+                            {data && (
+                                <p className="mt-3 text-xs leading-5 text-text-muted">
+                                    {displayedArticleRange}
+                                </p>
+                            )}
+                        </div>
 
-                            <button type="submit" className="h-12 rounded-lg border border-[#E5E7EB] bg-white px-6 text-base text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7]">
-                                検索
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={handleRefresh}
-                                disabled={articleFetchButtonState.isRunning}
-                                className="flex h-12 items-center justify-center gap-2 rounded-lg bg-[#505081] px-6 text-base text-white shadow-sm transition-colors hover:bg-[#272757] disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                                <RefreshCw className={["h-5 w-5", articleFetchButtonState.isRunning ? "animate-spin" : "",].join(" ")} />
-                                {articleFetchButtonState.label}
-                            </button>
-                        </form>
-
-                        <ArticlePublishedDateFilter from={form.publishedFromInput} to={form.publishedToInput} onApply={actions.applyPublishedDateRange} />
-                    </div>
-
-                    <div className="mb-5 flex items-center gap-2 overflow-x-auto pb-2">
-                        <Filter className="h-5 w-5 shrink-0 text-[#6E6E73]" />
-
-                        {/* カテゴリは選択後すぐURLクエリへ反映し、一覧取得条件を更新する */}
                         <button
                             type="button"
-                            onClick={() => actions.applyCategory("")}
-                            className={[
-                                "h-10 whitespace-nowrap rounded-lg px-4 text-sm transition-colors",
-                                form.categoryIdInput === ""
-                                    ? "bg-[#505081] text-white shadow-sm"
-                                    : "border border-[#E5E7EB] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]",
-                            ].join(" ")}>
-                            すべて
+                            onClick={handleRefresh}
+                            disabled={articleFetchButtonState.isRunning}
+                            aria-busy={articleFetchButtonState.isRunning}
+                            className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-lg border border-border-default bg-bg-surface px-4 text-sm font-semibold text-action-primary transition-colors hover:bg-bg-subtle disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-text md:self-auto"
+                        >
+                            <RefreshCw
+                                aria-hidden="true"
+                                className={[
+                                    "h-4 w-4",
+                                    articleFetchButtonState.isRunning
+                                        ? "animate-spin motion-reduce:animate-none"
+                                        : "",
+                                ].join(" ")}
+                            />
+                            {articleFetchButtonState.label}
                         </button>
-                        {categories?.data.map((category) => (
+                    </header>
+
+                    {articleFetchButtonState.isRunning && (
+                        <div role="status" aria-live="polite"
+                            className="mb-5 flex items-start gap-3 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
+                            <RefreshCw aria-hidden="true"
+                                className="mt-0.5 h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" />
+                            <div>
+                                <p className="font-medium">{articleFetchButtonState.label}</p>
+                                <p className="mt-1 text-indigo-700">
+                                    更新中も現在の記事一覧と検索条件はそのまま利用できます。
+                                </p>
+                            </div>
+                        </div>
+                    )}
+
+                    {isFetching && !isLoading && (
+                        <p role="status" className="sr-only">
+                            記事一覧を更新しています。
+                        </p>
+                    )}
+
+                    <section aria-label="記事一覧の表示条件" className="mb-6">
+                        <div className="flex flex-col gap-3 border-b border-border-default md:flex-row md:items-end md:justify-between">
+                            <div
+                                role="group"
+                                aria-label="カテゴリで絞り込む"
+                                className="flex min-w-0 gap-2 overflow-x-auto"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => actions.applyCategory("")}
+                                    aria-pressed={form.categoryIdInput === ""}
+                                    className={[
+                                        "min-h-11 whitespace-nowrap border-b-2 px-3 text-sm transition-colors",
+                                        form.categoryIdInput === ""
+                                            ? "border-accent font-semibold text-text-primary"
+                                            : "border-transparent text-text-muted hover:text-text-primary",
+                                    ].join(" ")}
+                                >
+                                    すべて
+                                </button>
+
+                                {isCategoriesLoading && (
+                                    <span role="status" className="inline-flex min-h-11 items-center px-3 text-sm text-text-muted">
+                                        カテゴリを読み込み中...
+                                    </span>
+                                )}
+
+                                {categories?.data.map((category) => (
+                                    <button
+                                        type="button"
+                                        key={category.id}
+                                        onClick={() => actions.applyCategory(String(category.id))}
+                                        disabled={isCategoriesLoading || Boolean(categoriesError)}
+                                        aria-pressed={form.categoryIdInput === String(category.id)}
+                                        className={[
+                                            "min-h-11 whitespace-nowrap border-b-2 px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:text-disabled-text",
+                                            form.categoryIdInput === String(category.id)
+                                                ? "border-accent font-semibold text-text-primary"
+                                                : "border-transparent text-text-muted hover:text-text-primary",
+                                        ].join(" ")}
+                                    >
+                                        {category.name}
+                                    </button>
+                                ))}
+                            </div>
+
                             <button
                                 type="button"
-                                key={category.id}
-                                onClick={() => actions.applyCategory(String(category.id))}
-                                disabled={isCategoriesLoading || Boolean(categoriesError)}
-                                className={[
-                                    "whitespace-nowrap rounded-lg px-4 py-2 text-sm transition-colors disabled:opacity-60",
-                                    form.categoryIdInput === String(category.id) ? "bg-[#505081] text-white shadow-sm" : "border border-[#D2D2D7] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]",
-                                ].join(" ")}
+                                onClick={() => setIsFilterOpen((current) => !current)}
+                                aria-expanded={isFilterOpen}
+                                aria-controls="article-filter-panel"
+                                className="mb-2 inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-lg px-3 text-sm font-semibold text-text-secondary hover:bg-bg-subtle md:self-auto"
                             >
-                                {category.name}
+                                <Filter aria-hidden="true" className="h-4 w-4" />
+                                絞り込み
+                                {activeDetailFilterCount > 0 && (
+                                    <span className="inline-flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent-subtle px-1.5 text-xs text-accent">
+                                        {activeDetailFilterCount}
+                                    </span>
+                                )}
                             </button>
-                        ))}
-                    </div>
+                        </div>
 
-                    <div className="mb-5">
-                        <ArticleStatusFilter value={form.statusInput} onChange={(status) => actions.applyStatus(status)} />
-                    </div>
+                        {isFilterOpen && (
+                            <div
+                                id="article-filter-panel"
+                                className="mt-4 border border-border-default bg-bg-surface p-4 md:p-6"
+                            >
+                                <div className="space-y-6">
+                                    <div>
+                                        <p className="mb-3 text-sm font-semibold text-text-primary">
+                                            判断ステータス
+                                        </p>
+                                        <ArticleStatusFilter
+                                            value={form.statusInput}
+                                            onChange={(status) => actions.applyStatus(status)}
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <p className="mb-3 text-sm font-semibold text-text-primary">
+                                            公開日
+                                        </p>
+                                        <ArticlePublishedDateFilter
+                                            from={form.publishedFromInput}
+                                            to={form.publishedToInput}
+                                            onApply={actions.applyPublishedDateRange}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </section>
 
                     {/* メッセージ領域の高さを確保し、表示・非表示時のレイアウトずれを抑える */}
                     <div className="mb-6 min-h-10 text-sm">
                         {refreshMessage && (
                             <p
+                                role="status"
                                 className={[
                                     "w-full rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-emerald-700 transition-opacity duration-700",
                                     isRefreshMessageVisible ? "opacity-100" : "opacity-0",
@@ -358,6 +547,7 @@ export default function ArticleListPage() {
 
                         {refreshErrorMessage && (
                             <p
+                                role="alert"
                                 className={[
                                     "w-full rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-rose-700 transition-opacity duration-700",
                                     isRefreshErrorVisible ? "opacity-100" : "opacity-0",
@@ -368,56 +558,65 @@ export default function ArticleListPage() {
                         )}
 
                         {categoriesError && (
-                            <p className="w-full rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-amber-700">
+                            <p
+                                role="status"
+                                className="w-full rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-amber-700"
+                            >
                                 カテゴリの取得に失敗しました。
                             </p>
                         )}
 
                         {fetchRunQuery.hasPollingTimedOut && (
-                            <p className="w-full rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-amber-700">
+                            <p
+                                role="status"
+                                className="w-full rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-amber-700"
+                            >
                                 記事更新に時間がかかっています。しばらくしてから画面を再読み込みしてください。
                             </p>
                         )}
                     </div>
 
                     {data && data.data.length > 0 ? (
-                        <div className="mb-8 space-y-6">
+                        <div className="mb-8 divide-y divide-border-default border-y border-border-default">
                             {data.data.map((article) => (
                                 <ArticleCard key={article.id} article={article} />
                             ))}
                         </div>
                     ) : (
-                        <div className="rounded-lg border border-[#E5E5E7] bg-white py-16 text-center">
-                            <p className="text-sm text-[#6E6E73]">
-                                {hasArticleFilters
-                                    ? "条件に一致する記事が見つかりませんでした。"
-                                    : "記事がまだ登録されていません。記事更新を実行してください。"}
-                            </p>
-                        </div>
+                        <EmptyState
+                            title={emptyTitle}
+                            description={emptyDescription}
+                            action={emptyAction}
+                        />
                     )}
 
-                    {data && data.meta.total > 0 && (
-                        <nav className="flex items-center justify-center gap-4">
+                    {data && data.meta.last_page > 1 && (
+                        <nav
+                            aria-label="記事一覧のページ切り替え"
+                            className="flex items-center justify-center gap-3"
+                        >
                             <button
                                 type="button"
                                 disabled={data.meta.current_page <= 1}
                                 onClick={() => actions.movePage(data.meta.current_page - 1)}
-                                className="h-11 rounded-lg border border-[#E5E7EB] bg-white px-5 text-base text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] disabled:cursor-not-allowed disabled:text-[#D2D2D7]"
+                                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
                             >
+                                <ChevronLeft aria-hidden="true" className="h-4 w-4" />
                                 前へ
                             </button>
 
-                            <span className="rounded-lg bg-[#505081] px-4 py-2 text-sm text-white shadow-sm">
+                            <span className="px-2 text-sm text-slate-600" aria-current="page">
                                 {data.meta.current_page} / {data.meta.last_page}
                             </span>
 
                             <button
                                 type="button"
-                                disabled={data.meta.current_page >= data.meta.last_page}
+                                disabled={ data.meta.current_page >= data.meta.last_page }
                                 onClick={() => actions.movePage(data.meta.current_page + 1)}
-                                className="h-11 rounded-lg border border-[#E5E7EB] bg-white px-5 text-base text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] disabled:cursor-not-allowed disabled:text-[#D2D2D7]"
+                                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:text-slate-300"
                             >
                                 次へ
+                                <ChevronRight aria-hidden="true" className="h-4 w-4" />
                             </button>
                         </nav>
                     )}

@@ -4,6 +4,7 @@ import AuthLayout from "../../components/AuthLayout";
 import { useForgotPasswordMutation } from "../../features/auth/hooks/useForgotPasswordMutation";
 import { resolveForgotPasswordError } from "../../features/auth/resolveAuthError";
 import { useAuthFormFeedback } from "../../features/auth/hooks/useAuthFormFeedback";
+import AuthSubmitButton from "../../features/auth/components/AuthSubmitButton";
 
 const FORGOT_PASSWORD_ERROR_IDS = {
     email: "forgot-password-email-error",
@@ -75,7 +76,7 @@ export default function ForgotPasswordPage() {
                 )}
 
                 <label className="block">
-                    <span className="mb-2 block text-base font-medium text-[#1D1D1F]">
+                    <span className="mb-2 block text-sm font-medium text-brand-primary">
                         メールアドレス
                     </span>
 
@@ -89,8 +90,9 @@ export default function ForgotPasswordPage() {
                         autoFocus
                         placeholder="your@email.com"
                         aria-invalid={Boolean(emailError)}
+                        disabled={forgotPasswordMutation.isPending}
                         aria-describedby={emailError ? FORGOT_PASSWORD_ERROR_IDS.email : undefined}
-                        className="h-12 w-full rounded-lg border border-[#D2D2D7] bg-white px-4 text-base text-[#1D1D1F] focus:border-[#505081] focus:outline-none"
+                        className="h-12 w-full rounded-lg border border-slate-300 bg-white px-4 text-base text-slate-900 transition-colors placeholder:text-slate-400 focus:border-brand-accent disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                     />
 
                     {emailError && (
@@ -104,16 +106,15 @@ export default function ForgotPasswordPage() {
                     )}
                 </label>
 
-                <button
-                    type="submit"
-                    disabled={forgotPasswordMutation.isPending}
-                    className="h-12 w-full rounded-lg bg-[#505081] px-5 text-base font-medium text-white transition-colors hover:bg-[#272757] disabled:cursor-not-allowed disabled:opacity-60">
-                    {forgotPasswordMutation.isPending ? "送信中..." : "再設定リンクを送信"}
-                </button>
+                <AuthSubmitButton
+                    isPending={forgotPasswordMutation.isPending}
+                    label="再設定リンクを送信"
+                    pendingLabel="送信中..."
+                />
 
-                <p className="text-center text-sm leading-6 text-[#6E6E73]">
+                <p className="text-center text-sm leading-6 text-slate-600">
                     ログイン画面に戻る場合は
-                    <Link to="/login" className="ml-1 text-[#505081] hover:underline">
+                    <Link to="/login" className="ml-1 text-brand-accent hover:underline">
                         こちら
                     </Link>
                 </p>

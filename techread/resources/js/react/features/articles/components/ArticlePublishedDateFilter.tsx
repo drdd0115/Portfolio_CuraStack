@@ -69,111 +69,107 @@ export default function ArticlePublishedDateFilter({ from, to, onApply }: Articl
     }
 
     return (
-        <div className="rounded-lg border border-[#D2D2D7] bg-white p-4">
-            <div className="mb-4 flex gap-2 overflow-x-auto pb-2">
-                <button
-                    type="button"
-                    onClick={handleClear}
-                    aria-pressed={isAllSelected}
-                    className={[
-                        "h-10 whitespace-nowrap rounded-lg px-4 text-sm transition-colors",
-                        isAllSelected
-                            ? "bg-[#505081] text-white shadow-sm"
-                            : "border border-[#D2D2D7] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]",
-                    ].join(" ")}
-                >
-                    すべて
-                </button>
+        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 md:p-5">
+            <div
+                role="group"
+                aria-label="公開日のよく使う条件"
+                className="flex gap-2 overflow-x-auto pb-2"
+            >
+                {[
+                    { label: "すべて", days: null, range: null },
+                    { label: "今日", days: 1, range: todayRange },
+                    { label: "直近7日", days: 7, range: sevenDaysRange },
+                    { label: "直近30日", days: 30, range: thirtyDaysRange },
+                ].map((preset) => {
+                    const isSelected = preset.range ? isSameRange(preset.range) : isAllSelected;
 
-                <button
-                    type="button"
-                    onClick={() => handlePreset(1)}
-                    aria-pressed={isSameRange(todayRange)}
-                    className={[
-                        "h-10 whitespace-nowrap rounded-lg px-4 text-sm transition-colors",
-                        isSameRange(todayRange)
-                            ? "bg-[#505081] text-white shadow-sm"
-                            : "border border-[#D2D2D7] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]",
-                    ].join(" ")}
-                >
-                    今日
-                </button>
+                    return (
+                        <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => {
+                                if (preset.days === null) {
+                                    handleClear();
+                                    return;
+                                }
 
-                <button
-                    type="button"
-                    onClick={() => handlePreset(7)}
-                    aria-pressed={isSameRange(sevenDaysRange)}
-                    className={[
-                        "h-10 whitespace-nowrap rounded-lg px-4 text-sm transition-colors",
-                        isSameRange(sevenDaysRange)
-                            ? "bg-[#505081] text-white shadow-sm"
-                            : "border border-[#D2D2D7] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]",
-                    ].join(" ")}
-                >
-                    直近7日
-                </button>
-
-                <button
-                    type="button"
-                    onClick={() => handlePreset(30)}
-                    aria-pressed={isSameRange(thirtyDaysRange)}
-                    className={[
-                        "h-10 whitespace-nowrap rounded-lg px-4 text-sm transition-colors",
-                        isSameRange(thirtyDaysRange)
-                            ? "bg-[#505081] text-white shadow-sm"
-                            : "border border-[#D2D2D7] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]",
-                    ].join(" ")}
-                >
-                    直近30日
-                </button>
+                                handlePreset(preset.days);
+                            }}
+                            aria-pressed={isSelected}
+                            className={[
+                                "min-h-11 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors",
+                                isSelected
+                                    ? "border-brand-accent bg-brand-accent text-white"
+                                    : "border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:bg-indigo-50 hover:text-brand-accent",
+                            ].join(" ")}
+                        >
+                            {preset.label}
+                        </button>
+                    );
+                })}
             </div>
 
-            <div className="flex flex-col gap-4 md:flex-row md:items-end">
-                <label className="flex flex-1 flex-col gap-2">
-                    <span className="text-sm font-medium text-[#6E6E73]">
-                        開始日
-                    </span>
-                    <input type="date"
+            <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+                <label className="flex flex-col gap-2">
+                    <span className="text-sm font-medium text-brand-primary">開始日</span>
+                    <input
+                        type="date"
                         value={fromInput}
                         max={startDateMax}
                         aria-invalid={dateError !== null}
                         aria-describedby={dateError ? "published-date-error" : undefined}
-                        onChange={(event) => { setFromInput(event.target.value); setDateError(null); }}
-                        className="h-12 rounded-lg border border-[#D2D2D7] bg-white px-4 text-base text-[#1D1D1F]"
+                        onChange={(event) => {
+                            setFromInput(event.target.value);
+                            setDateError(null);
+                        }}
+                        className="h-12 rounded-lg border border-slate-300 bg-white px-4 text-base text-slate-900"
                     />
                 </label>
 
-                <label className="flex flex-1 flex-col gap-2">
-                    <span className="text-sm font-medium text-[#6E6E73]">
-                        終了日
-                    </span>
-                    <input type="date"
+                <label className="flex flex-col gap-2">
+                    <span className="text-sm font-medium text-brand-primary">終了日</span>
+                    <input
+                        type="date"
                         value={toInput}
                         min={fromInput || undefined}
                         max={today}
                         aria-invalid={dateError !== null}
                         aria-describedby={dateError ? "published-date-error" : undefined}
-                        onChange={(event) => { setToInput(event.target.value); setDateError(null); }}
-                        className="h-12 rounded-lg border border-[#D2D2D7] bg-white px-4 text-base text-[#1D1D1F]"
+                        onChange={(event) => {
+                            setToInput(event.target.value);
+                            setDateError(null);
+                        }}
+                        className="h-12 rounded-lg border border-slate-300 bg-white px-4 text-base text-slate-900"
                     />
                 </label>
 
-                <div className="flex gap-2">
-                    <button type="button" onClick={handleApply} className="h-12 rounded-lg bg-[#505081] px-5 text-base text-white">
+                <div className="flex gap-2 md:col-span-2 lg:col-span-1">
+                    <button
+                        type="button"
+                        onClick={handleApply}
+                        className="h-12 flex-1 rounded-lg bg-brand-primary px-5 text-base font-medium text-white hover:bg-brand-primary-hover lg:flex-none"
+                    >
                         適用
                     </button>
-
-                    <button type="button" onClick={handleClear} className="h-12 rounded-lg border border-[#D2D2D7] bg-white px-5 text-base text-[#1D1D1F]">
+                    <button
+                        type="button"
+                        onClick={handleClear}
+                        className="h-12 flex-1 rounded-lg border border-slate-300 bg-white px-5 text-base text-slate-700 hover:bg-slate-100 lg:flex-none"
+                    >
                         解除
                     </button>
                 </div>
             </div>
 
             {dateError && (
-                <p id="published-date-error" role="alert" className="mt-3 text-sm text-rose-700">
+                <p
+                    id="published-date-error"
+                    role="alert"
+                    className="mt-3 text-sm leading-6 text-rose-700"
+                >
                     {dateError}
                 </p>
             )}
         </div>
-    )
+    );
 }

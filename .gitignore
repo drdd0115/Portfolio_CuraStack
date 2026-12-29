@@ -60,3 +60,6 @@ techread/.zed/
 # document
 *.md
 !README.md
+
+# doc
+/doc/**/*.html

@@ -12,11 +12,17 @@ type ArticleStatusFilterProps = {
  */
 export default function ArticleStatusFilter({ value, onChange }: ArticleStatusFilterProps) {
     return (
+        <div className="flex min-w-0 items-start gap-3">
+            <ListChecks
+                aria-hidden="true"
+                className="mt-3 h-5 w-5 shrink-0 text-slate-400"
+            />
 
-        <div className="flex min-w-0 items-center gap-2">
-            <ListChecks aria-hidden="true" className="h-5 w-5 shrink-0 text-[#6E6E73]" />
-
-            <div role="group" className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-2" aria-label="ステータスで絞り込む">
+            <div
+                role="group"
+                aria-label="ステータスで絞り込む"
+                className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-2"
+            >
                 {articleStatusOptions.map((option) => (
                     <button
                         key={option.value || "all"}
@@ -24,15 +30,16 @@ export default function ArticleStatusFilter({ value, onChange }: ArticleStatusFi
                         onClick={() => onChange(option.value)}
                         aria-pressed={value === option.value}
                         className={[
-                            "h-10 whitespace-nowrap rounded-lg px-4 text-sm transition-colors",
+                            "min-h-11 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition-colors",
                             value === option.value
-                                ? "bg-[#505081] text-white shadow-sm"
-                                : "border border-[#D2D2D7] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]",
-                        ].join(" ")}>
-                            {option.label}
+                                ? "border-brand-accent bg-brand-accent text-white"
+                                : "border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:bg-indigo-50 hover:text-brand-accent",
+                        ].join(" ")}
+                    >
+                        {option.label}
                     </button>
                 ))}
             </div>
         </div>
-    )
+    );
 }

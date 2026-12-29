@@ -3,12 +3,7 @@ import { useAuthFormFeedback } from "../../features/auth/hooks/useAuthFormFeedba
 import { resolvePasswordUpdateError } from "../../features/auth/resolveAuthError";
 import SettingsLayout from "../../features/settings/components/SettingsLayout";
 import { useUpdatePasswordMutation } from "../../features/settings/hooks/useUpdatePasswordMutation";
-
-const PASSWORD_ERROR_IDS = {
-    currentPassword: "current-password-error",
-    password: "new-password-error",
-    passwordConfirmation: "new-password-confirmation-error",
-} as const;
+import PasswordField from "../../features/auth/components/PasswordField";
 
 /**
  * パスワード変更画面を表示する。
@@ -76,125 +71,73 @@ export default function SecuritySettingsPage() {
     };
 
     return (
-        <SettingsLayout title="セキュリティ" description="ログインに使用するパスワードを変更できます。">
-            <form onSubmit={handleSubmit} className="space-y-6">
+        <SettingsLayout
+            title="パスワード"
+            description="アカウントのパスワードを変更します。"
+        >
+            <form onSubmit={handleSubmit} aria-busy={updatePasswordMutation.isPending} className="space-y-6">
                 {successMessage && (
                     <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-700">
                         {successMessage}
                     </p>
                 )}
-
                 {generalError && (
                     <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-700">
                         {generalError}
                     </p>
                 )}
 
-                <label className="block">
-                    <span className="mb-2 block text-base font-medium text-[#1D1D1F]">
-                        現在のパスワード
-                    </span>
-
-                    <input
-                        type="password"
-                        value={currentPassword}
-                        onChange={(e) => {
-                            setCurrentPassword(e.target.value);
-                            clearFieldError("current_password");
-                            clearMessages();
-                        }}
-                        required
-                        maxLength={20}
-                        autoComplete="current-password"
-                        aria-invalid={Boolean(currentPasswordError)}
-                        aria-describedby={currentPasswordError ? PASSWORD_ERROR_IDS.currentPassword : undefined}
-                        className="h-12 w-full rounded-lg border border-[#D2D2D7] bg-white px-4 text-base text-[#1D1D1F] focus:border-[#505081] focus:outline-none"
-                    />
-
-                    {currentPasswordError && (
-                        <p
-                            id={PASSWORD_ERROR_IDS.currentPassword}
-                            role="alert"
-                            className="mt-2 text-sm leading-6 text-rose-700"
-                        >
-                            {currentPasswordError}
-                        </p>
-                    )}
-                </label>
-
-                <label className="block">
-                    <span className="mb-2 block text-base font-medium text-[#1D1D1F]">
-                        新しいパスワード
-                    </span>
-
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => {
-                            setPassword(e.target.value);
-                            clearFieldError("password");
-                            clearFieldError("password_confirmation");
-                            clearMessages();
-                        }}
-                        required
-                        maxLength={20}
-                        autoComplete="new-password"
-                        aria-invalid={Boolean(passwordError)}
-                        aria-describedby={passwordError ? PASSWORD_ERROR_IDS.password : undefined}
-                        className="h-12 w-full rounded-lg border border-[#D2D2D7] bg-white px-4 text-base text-[#1D1D1F] focus:border-[#505081] focus:outline-none"
-                    />
-
-                    {passwordError && (
-                        <p
-                            id={PASSWORD_ERROR_IDS.password}
-                            role="alert"
-                            className="mt-2 text-sm leading-6 text-rose-700"
-                        >
-                            {passwordError}
-                        </p>
-                    )}
-                </label>
-
-                <label className="block">
-                    <span className="mb-2 block text-base font-medium text-[#1D1D1F]">
-                        新しいパスワード（確認）
-                    </span>
-
-                    <input
-                        type="password"
-                        value={passwordConfirmation}
-                        onChange={(e) => {
-                            setPasswordConfirmation(e.target.value);
-                            clearFieldError("password_confirmation");
-                            clearMessages();
-                        }}
-                        required
-                        maxLength={20}
-                        autoComplete="new-password"
-                        aria-invalid={Boolean(passwordConfirmationError)}
-                        aria-describedby={passwordConfirmationError ? PASSWORD_ERROR_IDS.passwordConfirmation : undefined}
-                        className="h-12 w-full rounded-lg border border-[#D2D2D7] bg-white px-4 text-base text-[#1D1D1F] focus:border-[#505081] focus:outline-none"
-                    />
-
-                    {passwordConfirmationError && (
-                        <p
-                            id={PASSWORD_ERROR_IDS.passwordConfirmation}
-                            role="alert"
-                            className="mt-2 text-sm leading-6 text-rose-700"
-                        >
-                            {passwordConfirmationError}
-                        </p>
-                    )}
-                </label>
-
-                <button
-                    type="submit"
+                <PasswordField
+                    id="current-password"
+                    name="current_password"
+                    label="現在のパスワード"
+                    value={currentPassword}
+                    onChange={(value) => {
+                        setCurrentPassword(value);
+                        clearFieldError("current_password");
+                        clearMessages();
+                    }}
+                    autoComplete="current-password"
+                    error={currentPasswordError}
                     disabled={updatePasswordMutation.isPending}
-                    className="h-12 rounded-lg bg-[#505081] px-6 text-base font-medium text-white transition-colors hover:bg-[#272757] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                    {updatePasswordMutation.isPending ? "変更中..." : "パスワードを変更"}
+                />
+
+                <PasswordField
+                    id="new-password"
+                    name="password"
+                    label="新しいパスワード"
+                    value={password}
+                    onChange={(value) => {
+                        setPassword(value);
+                        clearFieldError("password");
+                        clearFieldError("password_confirmation");
+                        clearMessages();
+                    }}
+                    autoComplete="new-password"
+                    error={passwordError}
+                    disabled={updatePasswordMutation.isPending}
+                />
+
+                <PasswordField
+                    id="new-password-confirmation"
+                    name="password_confirmation"
+                    label="新しいパスワード（確認）"
+                    value={passwordConfirmation}
+                    onChange={(value) => {
+                        setPasswordConfirmation(value);
+                        clearFieldError("password_confirmation");
+                        clearMessages();
+                    }}
+                    autoComplete="new-password"
+                    error={passwordConfirmationError}
+                    disabled={updatePasswordMutation.isPending}
+                />
+
+                <button type="submit" disabled={updatePasswordMutation.isPending}
+                    className="h-12 rounded-lg bg-brand-primary px-6 text-base font-medium text-white transition-colors hover:bg-brand-primary-hover active:bg-brand-primary-pressed disabled:cursor-not-allowed disabled:opacity-60">
+                    {updatePasswordMutation.isPending ? "変更しています..." : "パスワードを変更"}
                 </button>
             </form>
         </SettingsLayout>
-    )
+    );
 }

@@ -2,59 +2,86 @@ import { Link } from "react-router-dom";
 import type { Article } from "../../../services/articleApi";
 import ArticleStatusBadge from "./ArticleStatusBadge";
 
-
 type ArticleCardProps = {
     article: Article;
-}
+};
+
+const articleDateFormatter = new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+});
 
 /**
- * 記事一覧に表示する記事カード。
- *
- * 一覧では詳細へ遷移しやすいよう、カード全体をリンクとして扱う。
+ * 記事一覧に、概要と現在の判断状態を表示する。
  */
 export default function ArticleCard({ article }: ArticleCardProps) {
     const publishedDate = article.published_at
-        ? new Date(article.published_at).toLocaleDateString("ja-JP")
+        ? articleDateFormatter.format(new Date(article.published_at))
         : null;
 
     const categoryNames = article.categories.length > 0
-        ? article.categories.map((category) => category.name).join(", ")
+        ? article.categories.map((category) => category.name).join("、")
         : "カテゴリなし";
 
+    const sourceName = article.source?.name ?? "不明";
+    const sourceInitial = sourceName.trim().charAt(0).toUpperCase() || "?";
+
     return (
-        <>
-            <Link to={`/articles/${article.id}`} className="block rounded-xl border border-[#E5E7EB] bg-white p-6 transition-all hover:shadow-md">
-                <div className="flex items-start justify-between gap-4">
+        <article className="border-l-2 border-transparent transition-colors hover:border-accent hover:bg-bg-subtle">
+            <Link
+                to={`/articles/${article.id}`}
+                className="block px-3 py-5 focus-visible:outline-none md:px-4"
+            >
+                <div className="flex items-start gap-3 md:gap-4">
+                    <div
+                        aria-hidden="true"
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent-subtle text-sm font-bold text-accent"
+                    >
+                        {sourceInitial}
+                    </div>
+
                     <div className="min-w-0 flex-1">
-                        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs leading-5 text-[#6E6E73]">
-                            <span>{article.source?.name ?? "不明"}</span>
-                            <span className="text-[#D2D2D7]">・</span>
+                        <div className="flex items-start justify-between gap-3">
+                            <h2 className="line-clamp-3 text-base font-semibold leading-7 text-text-primary md:line-clamp-2">
+                                {article.title}
+                            </h2>
+
+                            <div className="shrink-0">
+                                <ArticleStatusBadge
+                                    status={article.user_status}
+                                />
+                            </div>
+                        </div>
+
+                        {article.summary && (
+                            <p className="mt-1 line-clamp-2 text-sm leading-6 text-text-muted">
+                                {article.summary}
+                            </p>
+                        )}
+
+                        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-text-muted">
+                            <span className="font-medium text-text-secondary">
+                                {sourceName}
+                            </span>
+
+                            <span aria-hidden="true">・</span>
+
                             <span>{categoryNames}</span>
 
                             {publishedDate && (
                                 <>
-                                    <span className="text-[#D2D2D7]">・</span>
-                                    <span>{publishedDate}</span>
+                                    <span aria-hidden="true">・</span>
+                                    <time dateTime={article.published_at ?? undefined}>
+                                        {publishedDate}
+                                    </time>
                                 </>
                             )}
                         </div>
-
-                        <h2 className="mb-3 truncate text-xl font-semibold leading-snug text-[#1D1D1F]">
-                            {article.title}
-                        </h2>
-
-                        {article.summary && (
-                            <p className="line-clamp-2 text-base leading-7 text-[#6E6E73]">
-                                {article.summary}
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="shrink-0">
-                        <ArticleStatusBadge status={article.user_status} />
                     </div>
                 </div>
             </Link>
-        </>
-    )
+        </article>
+    );
 }

@@ -1,20 +1,56 @@
-import { ArrowLeft, Calendar, ExternalLink, Tag } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { articleStatusOptions } from "../features/articles/constants";
-import ArticleStatusBadge from "../features/articles/components/ArticleStatusBadge";
+import ArticleDecisionPanel from "../features/articles/components/ArticleDecisionPanel";
+import ArticleDetailSkeleton from "../features/articles/components/ArticleDetailSkeleton";
+import ArticleInsightsPreview from "../features/articles/components/ArticleInsightsPreview";
 import { useArticleQuery } from "../features/articles/hooks/useArticleQuery";
 import { useUpdateArticleUserStateMutation } from "../features/articles/hooks/useUpdateArticleUserStateMutation";
 import type { ArticleStatus } from "../services/articleApi";
+import { HTTP_STATUS, isHttpStatusError } from "../services/httpError";
+import PageErrorState from "../components/states/PageErrorState";
+
+const articleDateFormatter = new Intl.DateTimeFormat("ja-JP", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+});
+
+/**
+ * 記事が存在しない場合の案内を表示する。
+ */
+function ArticleNotFoundState() {
+    return (
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-6 md:py-10">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 text-center">
+                <h1 className="text-lg font-semibold text-brand-primary">
+                    記事が見つかりません
+                </h1>
+
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                    記事一覧へ戻り、別の記事を選択してください。
+                </p>
+
+                <Link
+                    to="/articles"
+                    className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-brand-primary px-5 text-sm font-medium text-white hover:bg-brand-primary-hover"
+                >
+                    記事一覧へ戻る
+                </Link>
+            </div>
+        </div>
+    );
+}
 
 /**
  * 記事詳細画面を表示する。
  *
- * 記事本文の確認と、ログインユーザーごとのステータス・メモ更新を担当する。
+ * 記事概要を確認し、ログインユーザーごとのステータスとメモを更新する。
  */
 export default function ArticleDetailPage() {
     const { id } = useParams<{ id: string }>();
-    const { data, isLoading, error } = useArticleQuery(id);
+    const { data, isLoading, error, refetch } = useArticleQuery(id);
     const article = data?.data;
 
     const [status, setStatus] = useState<ArticleStatus>("unselected");
@@ -23,7 +59,7 @@ export default function ArticleDetailPage() {
     const mutation = useUpdateArticleUserStateMutation(article?.id ?? 0);
     const navigate = useNavigate();
 
-    // APIから取得した最新の記事状態を、編集フォームの初期値として反映する
+    // APIから取得した保存済み状態を、編集用Draftの初期値へ反映する
     useEffect(() => {
         if (!article) return;
 
@@ -33,43 +69,61 @@ export default function ArticleDetailPage() {
 
     if (isLoading) {
         return (
-            <div className="px-4 py-5 md:px-8 md:py-8">
-                <p className="text-sm text-[#6E6E73]">読み込み中...</p>
+            <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-6 md:py-10">
+                <div className="mb-6 h-11 w-36 animate-pulse rounded-lg bg-slate-200 motion-reduce:animate-none" />
+                <ArticleDetailSkeleton />
             </div>
         );
+    }
+
+    if (isHttpStatusError(error, HTTP_STATUS.NOT_FOUND)) {
+        return <ArticleNotFoundState />;
     }
 
     if (error) {
         return (
-            <div className="px-4 py-5 md:px-8 md:py-8">
-                <p className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
-                    記事の取得に失敗しました。
-                </p>
-            </div>
-        )
-    }
-
-    if (!article) {
-        return (
-            <div className="px-4 py-5 md:px-8 md:py-8">
-                <p className="rounded-lg border border-[#E5E5E7] bg-white p-4 text-sm text-[#6E6E73]">
-                    記事が見つかりません。
-                </p>
+            <div className="mx-auto w-full max-w-[1200px] px-4 py-6 md:px-6 md:py-10">
+                <PageErrorState
+                    title="記事を表示できませんでした"
+                    description="通信状況を確認して、もう一度お試しください。"
+                    onRetry={() => { void refetch(); }}
+                />
             </div>
         );
     }
 
-    function handleSave() {
-        if (!article) return;
+    if (!article) {
+        return <ArticleNotFoundState />;
+    }
 
-        // 空文字はメモなしとして扱い、APIにはnullで渡して保存状態を揃える
-        const normalizedMemo = memo.trim() === "" ? null : memo;
+    const normalizedMemo = memo.trim() === "" ? null : memo;
+    const hasChanges = status !== article.user_status || normalizedMemo !== article.memo;
+
+    const publishedDate = article.published_at
+        ? articleDateFormatter.format(new Date(article.published_at))
+        : null;
+
+    const categoryNames = article.categories.length > 0
+        ? article.categories.map((category) => category.name).join("、")
+        : "カテゴリなし";
+
+    const handleStatusChange = (nextStatus: ArticleStatus): void => {
+        mutation.reset();
+        setStatus(nextStatus);
+    };
+
+    const handleMemoChange = (nextMemo: string): void => {
+        mutation.reset();
+        setMemo(nextMemo);
+    };
+
+    const handleSave = (): void => {
         const payload: {
             status?: ArticleStatus;
             memo?: string | null;
         } = {};
 
-        // statusだけ更新、memoだけ更新のAPI仕様に合わせ、変更された項目だけ送信する
+        // APIは部分更新に対応しているため、保存済み値から変わった項目だけを送信する
         if (status !== article.user_status) {
             payload.status = status;
         }
@@ -84,7 +138,7 @@ export default function ArticleDetailPage() {
 
         mutation.mutate(payload, {
             onSuccess: () => {
-                // 保存後は一覧へ戻し、一覧画面側で一度だけ完了メッセージを表示する
+                // A5では既存仕様を維持し、保存後は一覧へ戻って完了通知を表示する
                 navigate("/articles", {
                     state: {
                         toastMessage: "保存しました。",
@@ -92,131 +146,55 @@ export default function ArticleDetailPage() {
                 });
             },
         });
-    }
-
-    const publishedDate = article.published_at ? new Date(article.published_at).toLocaleString("ja-JP") : null;
+    };
 
     return (
-        <>
-            <div className="w-full">
-                <header className="border-b border-[#E5E5E7] bg-white">
-                    <div className="mx-auto max-w-3xl px-4 md:px-8">
-                        <div className="flex h-16 items-center">
-                            <Link to="/articles" className="flex items-center gap-2 text-sm text-[#6E6E73] transition-colors hover:text-[#1D1D1F]">
-                                <ArrowLeft className="h-5 w-5" />
-                                記事一覧へ戻る
-                            </Link>
-                        </div>
-                    </div>
-                </header>
-
-                <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 md:px-8 md:py-10">
-                    <article className="rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-sm">
-                        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-[#6E6E73]">
-                            <span>{article.source?.name ?? "不明"}</span>
-
-                            {publishedDate && (
-                                <>
-                                    <span className="text-[#D2D2D7]">・</span>
-                                    <Calendar className="h-3.5 w-3.5" />
-                                    <span>{publishedDate}</span>
-                                </>
-                            )}
-
-                            {article.categories.length > 0 && (
-                                <>
-                                    <span className="text-[#D2D2D7]">・</span>
-                                    <Tag className="h-3.5 w-3.5" />
-                                    <span>{article.categories.map((category) => category.name).join(", ")}</span>
-                                </>
-                            )}
-                        </div>
-
-                        <div className="mb-3 flex items-start justify-between gap-4">
-                            <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-snug text-[#1D1D1F] md:text-4xl">
-                                {article.title}
-                            </h1>
-                            <div className="shrink-0">
-                                <ArticleStatusBadge status={article.user_status} />
-                            </div>
-                        </div>
-
-                        {article.summary && (
-                            <p className="mb-6 text-base leading-7 text-[#6E6E73]">
-                                {article.summary}
-                            </p>
-                        )}
-
-                        <a href={article.url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-sm text-[#505081] transition-colors hover:text-[#272757] hover:underline">
-                            元記事を読む
-                            <ExternalLink className="h-4 w-4" />
-                        </a>
-                    </article>
-
-                    <section className="rounded-xl border border-[#E5E7EB] bg-white p-6 shadow-sm">
-                        <h2 className="mb-6 text-xl font-semibold leading-snug text-[#1D1D1F]">意思決定</h2>
-
-                        <div className="space-y-5">
-                            <div>
-                                <p className="mb-2 text-sm font-medium text-[#6E6E73]">ステータス</p>
-                                <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                                    {articleStatusOptions
-                                    .filter((option) => option.value !== "")
-                                    .map((option) => (
-                                        <button type="button"
-                                            key={option.value}
-                                            onClick={() => setStatus(option.value as ArticleStatus)}
-                                            className={[
-                                                "h-12 rounded-lg border px-4 text-base transition-colors",
-                                                status === option.value
-                                                    ? "border-[#505081] bg-[#505081] text-white shadow-sm"
-                                                    : "border-[#E5E7EB] bg-[#F5F5F7] text-[#1D1D1F] hover:bg-white",
-                                            ].join(" ")}
-                                        >
-                                            {option.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <label className="block">
-                                <span className="mb-2 block text-sm font-medium text-[#6E6E73]">
-                                    メモ
-                                </span>
-                                <textarea
-                                    value={memo}
-                                    onChange={(event) => setMemo(event.target.value)}
-                                    rows={6}
-                                    placeholder="例：Server Componentsの実装パターンが参考になる。次のプロジェクトで試したい。"
-                                    className="w-full rounded-lg border border-[#E5E7EB] bg-[#F5F5F7] px-4 py-3 text-base leading-7 text-[#1D1D1F] placeholder-[#86868B] focus:border-[#505081] focus:outline-none focus:ring-0" />
-                            </label>
-
-                            <div className="flex items-center gap-3">
-                                <button
-                                    type="button"
-                                    onClick={handleSave}
-                                    disabled={mutation.isPending}
-                                    className="h-12 flex-1 rounded-lg bg-[#505081] px-6 text-base font-medium text-white shadow-sm transition-colors hover:bg-[#272757] disabled:cursor-not-allowed disabled:opacity-60">
-                                        {mutation.isPending ? "保存中..." : "保存する"}
-                                </button>
-
-                                <Link to="/articles" className="flex h-12 items-center rounded-lg border border-[#E5E7EB] bg-white px-6 text-base text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7]">
-                                    キャンセル
-                                </Link>
-                            </div>
-
-                            {mutation.isError && (
-                                <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
-                                保存に失敗しました。
-                                </p>
-                            )}
-                        </div>
-                    </section>
-                </main>
+        <div className="w-full bg-bg-surface">
+            <div className="border-b border-border-default px-4 py-4 md:px-6">
+                <div className="mx-auto w-full max-w-[1200px]">
+                    <Link to="/articles" className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-text-secondary hover:text-accent">
+                        <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                        すべての記事
+                    </Link>
+                </div>
             </div>
-        </>
+
+            <div className="mx-auto grid w-full max-w-[1200px] lg:grid-cols-[minmax(0,1fr)_352px]">
+                <article className="min-w-0 px-4 py-8 md:px-10 lg:px-14 lg:py-12">
+                    <p className="text-xs font-medium text-text-muted">{categoryNames || "カテゴリなし"}</p>
+                    <h1 className="mt-6 text-3xl font-semibold leading-tight text-text-primary md:text-4xl">{article.title}</h1>
+                    <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-b border-border-default pb-7">
+                        <div>
+                            <p className="font-medium text-text-secondary">{article.source?.name ?? "取得元不明"}</p>
+                            {publishedDate && <p className="mt-1 text-xs text-text-muted"><time dateTime={article.published_at ?? undefined}>{publishedDate}</time></p>}
+                        </div>
+                        <a href={article.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-md border border-border-default px-4 text-sm font-medium text-text-primary hover:bg-bg-subtle">
+                            元記事を開く<ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                        </a>
+                    </div>
+                    {article.summary && (
+                        <section className="mt-8 border-l-2 border-accent bg-accent-subtle/50 px-5 py-5">
+                            <p className="text-[11px] font-bold tracking-[0.16em] text-accent">SUMMARY</p>
+                            <p className="mt-3 text-base leading-8 text-text-secondary">{article.summary}</p>
+                        </section>
+                    )}
+                    <ArticleInsightsPreview categories={article.categories.map((category) => category.name)} />
+                </article>
+
+                <aside className="border-t border-border-default bg-bg-subtle px-4 py-6 md:px-6 lg:min-h-[calc(100dvh-7rem)] lg:border-l lg:border-t-0">
+                    <ArticleDecisionPanel
+                        currentStatus={article.user_status}
+                        selectedStatus={status}
+                        memo={memo}
+                        hasChanges={hasChanges}
+                        isSaving={mutation.isPending}
+                        hasError={mutation.isError}
+                        onStatusChange={handleStatusChange}
+                        onMemoChange={handleMemoChange}
+                        onSave={handleSave}
+                    />
+                </aside>
+            </div>
+        </div>
     );
 }

@@ -4,11 +4,8 @@ import AuthLayout from "../../components/AuthLayout";
 import { useResetPasswordMutation } from "../../features/auth/hooks/useResetPasswordMutation";
 import { resolveResetPasswordError } from "../../features/auth/resolveAuthError";
 import { useAuthFormFeedback } from "../../features/auth/hooks/useAuthFormFeedback";
-
-const RESET_PASSWORD_ERROR_IDS = {
-    password: "reset-password-password-error",
-    passwordConfirmation: "reset-password-confirmation-error",
-} as const;
+import PasswordField from "../../features/auth/components/PasswordField";
+import AuthSubmitButton from "../../features/auth/components/AuthSubmitButton";
 
 /**
  * 再設定メールに含まれるトークンを使用して、パスワードを更新する画面。
@@ -83,7 +80,10 @@ export default function ResetPasswordPage() {
                         {successMessage}
                     </p>
 
-                    <Link to="/login" className="flex h-12 w-full items-center justify-center rounded-lg bg-[#505081] px-5 text-base font-medium text-white transition-colors hover:bg-[#272757]">
+                    <Link
+                        to="/login"
+                        className="flex h-12 w-full items-center justify-center rounded-lg bg-brand-primary px-5 text-base font-medium text-white transition-colors hover:bg-brand-primary-hover active:bg-brand-primary-pressed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
+                    >
                         ログイン画面へ
                     </Link>
                 </div>
@@ -100,79 +100,42 @@ export default function ResetPasswordPage() {
                     </p>
                 )}
 
-                <label className="block">
-                    <span className="mb-2 block text-base font-medium text-[#1D1D1F]">
-                        新しいパスワード
-                    </span>
-
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => {
-                            setPassword(e.target.value);
-                            clearFieldError("password");
-                            clearFieldError("password_confirmation");
-                            clearGeneralError();
-                        }}
-                        required
-                        maxLength={20}
-                        autoComplete="new-password"
-                        placeholder="••••••••"
-                        aria-invalid={Boolean(passwordError)}
-                        aria-describedby={passwordError ? RESET_PASSWORD_ERROR_IDS.password : undefined}
-                        className="h-12 w-full rounded-lg border border-[#D2D2D7] bg-white px-4 text-base text-[#1D1D1F] focus:border-[#505081] focus:outline-none"
-                    />
-
-                    {passwordError && (
-                        <p
-                            id={RESET_PASSWORD_ERROR_IDS.password}
-                            role="alert"
-                            className="mt-2 text-sm leading-6 text-rose-700"
-                        >
-                            {passwordError}
-                        </p>
-                    )}
-                </label>
-
-                <label className="block">
-                    <span className="mb-2 block text-base font-medium text-[#1D1D1F]">
-                        新しいパスワード（確認）
-                    </span>
-
-                    <input
-                        type="password"
-                        value={passwordConfirmation}
-                        onChange={(e) => {
-                            setPasswordConfirmation(e.target.value);
-                            clearFieldError("password_confirmation");
-                            clearGeneralError();
-                        }}
-                        required
-                        maxLength={20}
-                        autoComplete="new-password"
-                        placeholder="••••••••"
-                        aria-invalid={Boolean(passwordConfirmationError)}
-                        aria-describedby={passwordConfirmationError ? RESET_PASSWORD_ERROR_IDS.passwordConfirmation : undefined}
-                        className="h-12 w-full rounded-lg border border-[#D2D2D7] bg-white px-4 text-base text-[#1D1D1F] focus:border-[#505081] focus:outline-none"
-                    />
-                    {passwordConfirmationError && (
-                        <p
-                            id={RESET_PASSWORD_ERROR_IDS.passwordConfirmation}
-                            role="alert"
-                            className="mt-2 text-sm leading-6 text-rose-700"
-                        >
-                            {passwordConfirmationError}
-                        </p>
-                    )}
-                </label>
-
-                <button
-                    type="submit"
+                <PasswordField
+                    id="reset-password"
+                    name="password"
+                    label="新しいパスワード"
+                    value={password}
+                    onChange={(value) => {
+                        setPassword(value);
+                        clearFieldError("password");
+                        clearFieldError("password_confirmation");
+                        clearGeneralError();
+                    }}
+                    autoComplete="new-password"
+                    error={passwordError}
                     disabled={resetPasswordMutation.isPending}
-                    className="h-12 w-full rounded-lg bg-[#505081] px-5 text-base font-medium text-white transition-colors hover:bg-[#272757] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                    {resetPasswordMutation.isPending ? "再設定中..." : "パスワードを再設定"}
-                </button>
+                />
+
+                <PasswordField
+                    id="reset-password-confirmation"
+                    name="password_confirmation"
+                    label="新しいパスワード（確認）"
+                    value={passwordConfirmation}
+                    onChange={(value) => {
+                        setPasswordConfirmation(value);
+                        clearFieldError("password_confirmation");
+                        clearGeneralError();
+                    }}
+                    autoComplete="new-password"
+                    error={passwordConfirmationError}
+                    disabled={resetPasswordMutation.isPending}
+                />
+
+                <AuthSubmitButton
+                    isPending={resetPasswordMutation.isPending}
+                    label="パスワードを再設定"
+                    pendingLabel="再設定中..."
+                />
             </form>
         </AuthLayout>
     );

@@ -11,4 +11,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::view('settings/security', 'app')
         ->name('security.edit');
+
+    Route::view('settings/interests', 'app')
+        ->name('settings.interests');
+
+    Route::view('settings/account', 'app')
+        ->name('settings.account');
 });
