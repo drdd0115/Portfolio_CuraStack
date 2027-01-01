@@ -442,7 +442,7 @@ export default function ArticleListPage() {
                             <div
                                 role="group"
                                 aria-label="カテゴリで絞り込む"
-                                className="flex min-w-0 gap-2 overflow-x-auto"
+                                className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                             >
                                 <button
                                     type="button"
