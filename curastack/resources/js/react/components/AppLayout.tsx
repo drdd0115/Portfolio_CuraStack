@@ -16,6 +16,18 @@ type AppLayoutProps = {
 export default function AppLayout({ children }: AppLayoutProps) {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+    // アプリ画面ではページ全体を固定し、mainの内側だけをスクロールさせる。
+    useEffect(() => {
+        const root = document.documentElement;
+        const previousOverflow = root.style.overflowY;
+
+        root.style.overflowY = "hidden";
+
+        return () => {
+            root.style.overflowY = previousOverflow;
+        };
+    }, []);
+
     useEffect(() => {
         if (!isMobileMenuOpen) {
             return;

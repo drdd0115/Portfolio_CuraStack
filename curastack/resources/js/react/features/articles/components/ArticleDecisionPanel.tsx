@@ -80,7 +80,7 @@ export default function ArticleDecisionPanel({
                                 const optionStatus = option.value as ArticleStatus;
 
                                 return (
-                                    <label key={optionStatus} className="block cursor-pointer">
+                                    <label key={optionStatus} className="relative block cursor-pointer">
                                         <input
                                             type="radio"
                                             name="article-decision-status"
